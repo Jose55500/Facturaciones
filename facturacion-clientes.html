@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facturación Clientes</title>
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --border: #d4d1ca;
+      --text: #28251d;
+      --muted: #6f6b63;
+      --primary: #01696f;
+      --primary-hover: #0c4e54;
+      --danger: #b42318;
+      --success: #2e7d32;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3rem);
+    }
+    p.lead {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin: 14px 0 6px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      background: white;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    button {
+      margin-top: 18px;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #ece9e3;
+      color: var(--text);
+      margin-left: 10px;
+    }
+    .status {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      display: none;
+    }
+    .status.ok { display:block; background:#e8f5e9; color:var(--success); }
+    .status.err { display:block; background:#fdecec; color:var(--danger); }
+    .toolbar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid #ece9e3;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 0.9rem; }
+    .small { color: var(--muted); font-size: 0.92rem; }
+    code.inline {
+      background:#f1efe9;
+      padding:2px 6px;
+      border-radius:6px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Clientes · Facturación</h1>
+    <p class="lead">Empieza por aquí: conecta tu Web App de Google Apps Script, crea clientes y comprueba que se guardan en Google Sheets.</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Configuración</h2>
+        <p class="small">Pega aquí la URL <span class="inline"><code class="inline">/exec</code></span> de tu Apps Script desplegado.</p>
+        <label for="backendUrl">URL del backend</label>
+        <input id="backendUrl" placeholder="https://script.google.com/macros/s/XXXX/exec" />
+
+        <h2 style="margin-top:24px;">Nuevo cliente</h2>
+        <form id="clienteForm">
+          <label for="nombre">Nombre</label>
+          <input id="nombre" required placeholder="Cliente Prueba SL" />
+
+          <div class="row">
+            <div>
+              <label for="nif">NIF/CIF</label>
+              <input id="nif" placeholder="B12345678" />
+            </div>
+            <div>
+              <label for="telefono">Teléfono</label>
+              <input id="telefono" placeholder="600000000" />
+            </div>
+          </div>
+
+          <label for="direccion">Dirección</label>
+          <input id="direccion" placeholder="Calle Ejemplo 1" />
+
+          <label for="email">Email</label>
+          <input id="email" type="email" placeholder="cliente@email.com" />
+
+          <button class="btn-primary" type="submit">Guardar cliente</button>
+          <button class="btn-secondary" type="button" id="btnCargar">Cargar clientes</button>
+        </form>
+
+        <div id="status" class="status"></div>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">Listado de clientes</h2>
+          <span class="small" id="contador">0 clientes</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>NIF/CIF</th>
+              <th>Email</th>
+              <th>Teléfono</th>
+            </tr>
+          </thead>
+          <tbody id="clientesBody">
+            <tr><td colspan="5" class="small">Todavía no hay datos cargados.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const backendInput = $('backendUrl');
+    const form = $('clienteForm');
+    const statusBox = $('status');
+    const clientesBody = $('clientesBody');
+    const contador = $('contador');
+    const btnCargar = $('btnCargar');
+
+    function setStatus(message, type = 'ok') {
+      statusBox.className = 'status ' + type;
+      statusBox.textContent = message;
+    }
+
+    function getBackendUrl() {
+      return backendInput.value.trim();
+    }
+
+    async function cargarClientes() {
+      const backend = getBackendUrl();
+      if (!backend) {
+        setStatus('Primero pega la URL del backend.', 'err');
+        return;
+      }
+
+      try {
+        setStatus('Cargando clientes...', 'ok');
+        const res = await fetch(backend + '?action=listarClientes');
+        const data = await res.json();
+
+        if (!data.ok) throw new Error(data.error || 'No se pudieron cargar los clientes');
+
+        renderClientes(data.clientes || []);
+        setStatus('Clientes cargados correctamente.', 'ok');
+      } catch (error) {
+        setStatus('Error al cargar clientes: ' + error.message, 'err');
+      }
+    }
+
+    function renderClientes(clientes) {
+      contador.textContent = `${clientes.length} cliente${clientes.length === 1 ? '' : 's'}`;
+
+      if (!clientes.length) {
+        clientesBody.innerHTML = '<tr><td colspan="5" class="small">No hay clientes todavía.</td></tr>';
+        return;
+      }
+
+      clientesBody.innerHTML = clientes.map(c => `
+        <tr>
+          <td>${escapeHtml(c.id_cliente || '')}</td>
+          <td>${escapeHtml(c.nombre || '')}</td>
+          <td>${escapeHtml(c.nif_cif || '')}</td>
+          <td>${escapeHtml(c.email || '')}</td>
+          <td>${escapeHtml(c.telefono || '')}</td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const backend = getBackendUrl();
+
+      if (!backend) {
+        setStatus('Primero pega la URL del backend.', 'err');
+        return;
+      }
+
+      const payload = {
+        action: 'crearCliente',
+        nombre: $('nombre').value.trim(),
+        nif_cif: $('nif').value.trim(),
+        direccion: $('direccion').value.trim(),
+        email: $('email').value.trim(),
+        telefono: $('telefono').value.trim()
+      };
+
+      if (!payload.nombre) {
+        setStatus('El nombre es obligatorio.', 'err');
+        return;
+      }
+
+      try {
+        setStatus('Guardando cliente...', 'ok');
+        const res = await fetch(backend, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'No se pudo guardar el cliente');
+
+        setStatus(`Cliente guardado correctamente con ID ${data.id_cliente}.`, 'ok');
+        form.reset();
+        backendInput.value = backend;
+        await cargarClientes();
+      } catch (error) {
+        setStatus('Error al guardar cliente: ' + error.message, 'err');
+      }
+    });
+
+    btnCargar.addEventListener('click', cargarClientes);
+  </script>
+</body>
+</html>
